@@ -17,6 +17,8 @@ export function StatCard({
   hint,
   icon: Icon,
   emphasis = false,
+  active = false,
+  onClick,
   className,
 }: {
   label: string
@@ -24,12 +26,20 @@ export function StatCard({
   hint?: ReactNode
   icon?: LucideIcon
   emphasis?: boolean
+  active?: boolean
+  onClick?: () => void
   className?: string
 }) {
   return (
     <div
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-pressed={onClick ? active : undefined}
       className={cn(
-        "flex flex-col justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10",
+        "flex flex-col justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-colors",
+        active &&
+          "ring-2 ring-primary bg-muted/50 cursor-pointer hover:bg-muted/100",
         className
       )}
     >

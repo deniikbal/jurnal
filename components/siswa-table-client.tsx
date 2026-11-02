@@ -50,6 +50,16 @@ type SiswaTableClientProps = {
   daftarSiswa: Siswa[]
   daftarKelas: Kelas[]
   kelasById: Map<string, Kelas>
+  search: string
+  kelas: string
+  status: string
+  jenisKelamin: string
+  filter: string
+  onSearchChange: (value: string) => void
+  onKelasChange: (value: string) => void
+  onStatusChange: (value: string) => void
+  onJenisKelaminChange: (value: string) => void
+  onFilterChange: (value: string) => void
 }
 
 const PAGE_SIZE = 10
@@ -60,9 +70,6 @@ const naturalCollator = new Intl.Collator("id-ID", {
 })
 
 function StatusMark({ status }: { status: "aktif" | "keluar" }) {
-  // Motif identitas (DESIGN.md): status = dot + label, bukan badge capsule.
-  // Alasan: scanner perlu membandingkan status secepat mungkin; dot di
-  // kiri memisahkan "data observasi" dari "tag marketing".
   const aktif = status === "aktif"
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
@@ -85,8 +92,6 @@ function NisCell({ nis }: { nis: string | null }) {
       </span>
     )
   }
-  // Bukan em dash (R-02 + DESIGN.md keputusan): lebih jujur sebagai
-  // "data belum diisi" daripada simbol tipografi mati.
   return (
     <span className="inline-flex h-5 items-center rounded-sm border border-dashed border-border px-1.5 text-[11px] text-muted-foreground">
       Tanpa NIS
@@ -98,11 +103,17 @@ export function SiswaTableClient({
   daftarSiswa,
   daftarKelas,
   kelasById,
+  search,
+  kelas,
+  status,
+  jenisKelamin,
+  filter,
+  onSearchChange,
+  onKelasChange,
+  onStatusChange,
+  onJenisKelaminChange,
+  onFilterChange,
 }: SiswaTableClientProps) {
-  const [search, setSearch] = useState("")
-  const [kelas, setKelas] = useState("all")
-  const [status, setStatus] = useState("all")
-  const [filter, setFilter] = useState("natural")
   const [page, setPage] = useState(1)
 
   const { slugById, idBySlug } = useMemo(
@@ -116,29 +127,29 @@ export function SiswaTableClient({
   }, [kelas, idBySlug])
 
   const handleSearchChange = useCallback((value: string) => {
-    setSearch((prev) => {
-      if (prev !== value) {
-        setPage(1)
-        return value
-      }
-      return prev
-    })
-  }, [])
+    onSearchChange(value)
+    setPage(1)
+  }, [onSearchChange])
 
   const handleKelasChange = useCallback((value: string) => {
-    setKelas(value)
+    onKelasChange(value)
     setPage(1)
-  }, [])
+  }, [onKelasChange])
 
   const handleStatusChange = useCallback((value: string) => {
-    setStatus(value)
+    onStatusChange(value)
     setPage(1)
-  }, [])
+  }, [onStatusChange])
+
+  const handleJenisKelaminChange = useCallback((value: string) => {
+    onJenisKelaminChange(value)
+    setPage(1)
+  }, [onJenisKelaminChange])
 
   const handleFilterChange = useCallback((value: string) => {
-    setFilter(value)
+    onFilterChange(value)
     setPage(1)
-  }, [])
+  }, [onFilterChange])
 
   const filteredSiswa = useMemo(() => {
     return daftarSiswa
@@ -152,7 +163,9 @@ export function SiswaTableClient({
           selectedClassroomId === "all" ||
           item.classroomId === selectedClassroomId
         const matchStatus = status === "all" || item.status === status
-        return matchSearch && matchClassroom && matchStatus
+        const matchJenisKelamin =
+          jenisKelamin === "all" || item.jenisKelamin === jenisKelamin
+        return matchSearch && matchClassroom && matchStatus && matchJenisKelamin
       })
       .sort((a, b) => {
         if (filter === "terlama")
@@ -162,13 +175,16 @@ export function SiswaTableClient({
         if (filter === "za") return naturalCollator.compare(b.name, a.name)
         return naturalCollator.compare(a.name, b.name)
       })
-  }, [daftarSiswa, search, selectedClassroomId, status, filter])
+  }, [daftarSiswa, search, selectedClassroomId, status, jenisKelamin, filter])
 
   const totalFiltered = filteredSiswa.length
   const totalPages = Math.max(Math.ceil(totalFiltered / PAGE_SIZE), 1)
   const safePage = Math.min(page, totalPages)
   const startIndex = (safePage - 1) * PAGE_SIZE
   const paginatedSiswa = filteredSiswa.slice(startIndex, startIndex + PAGE_SIZE)
+
+  const isFiltered =
+    search || kelas !== "all" || status !== "all" || jenisKelamin !== "all"
 
   return (
     <section className="overflow-hidden rounded-md border border-border bg-card">
@@ -179,9 +195,7 @@ export function SiswaTableClient({
           </h2>
           <p className="text-xs text-muted-foreground">
             {totalFiltered} data
-            {search || kelas !== "all" || status !== "all"
-              ? " (terfilter)"
-              : ""}
+            {isFiltered ? " (terfilter)" : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -200,6 +214,7 @@ export function SiswaTableClient({
           filter={filter}
           kelas={kelas}
           status={status}
+          jenisKelamin={jenisKelamin}
           classrooms={daftarKelas.map((item) => ({
             id: item.id,
             name: item.name,
@@ -208,6 +223,7 @@ export function SiswaTableClient({
           onSearchChange={handleSearchChange}
           onKelasChange={handleKelasChange}
           onStatusChange={handleStatusChange}
+          onJenisKelaminChange={handleJenisKelaminChange}
           onFilterChange={handleFilterChange}
         />
       </div>

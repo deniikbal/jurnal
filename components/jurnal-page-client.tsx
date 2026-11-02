@@ -8,11 +8,13 @@ import {
   ClipboardListIcon,
   GraduationCapIcon,
   PenLineIcon,
+  UserCheckIcon,
 } from "lucide-react"
 
 import { GradeRecap } from "@/components/grade-recap"
 import { JurnalReportSection } from "@/components/jurnal/jurnal-report-section"
 import { JurnalScheduleList } from "@/components/jurnal/jurnal-schedule-list"
+import { RekapKehadiranClient } from "@/components/kehadiran/rekap-kehadiran-client"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
@@ -141,7 +143,7 @@ export function JurnalPageClient({
   assessments,
 }: JurnalPageClientProps) {
   const [date, setDate] = useState(today)
-  const [tab, setTab] = useState<"input" | "laporan" | "rekap">("input")
+  const [tab, setTab] = useState<"input" | "laporan" | "rekap" | "rekap-kehadiran">("input")
 
   const selectedDay = getDayName(date)
   const todayDate = useMemo(() => today(), [])
@@ -393,6 +395,13 @@ export function JurnalPageClient({
             <GraduationCapIcon className="size-3.5" />
             Rekap Nilai
           </TabsTrigger>
+          <TabsTrigger
+            value="rekap-kehadiran"
+            className="gap-1.5 rounded-md px-2.5 text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+          >
+            <UserCheckIcon className="size-3.5" />
+            Rekap Kehadiran
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="input">
@@ -422,6 +431,14 @@ export function JurnalPageClient({
             assessments={assessments}
             grades={grades}
             gradeWeights={gradeWeights}
+          />
+        </TabsContent>
+
+        <TabsContent value="rekap-kehadiran">
+          <RekapKehadiranClient
+            attendances={attendances}
+            students={students}
+            classrooms={classrooms}
           />
         </TabsContent>
       </Tabs>
