@@ -14,6 +14,7 @@ import {
 
 import { AttendanceDialog } from "@/components/attendance-dialog"
 import { AttendanceReportFilter } from "@/components/attendance-report-filter"
+import { KehadiranExportForm } from "@/components/kehadiran-export-form"
 import { KehadiranFilter } from "@/components/kehadiran-filter"
 import { KehadiranReportTable } from "@/components/kehadiran/kehadiran-report-table"
 import { KehadiranStats } from "@/components/kehadiran/kehadiran-stats"
@@ -56,6 +57,11 @@ function currentMonth() {
 
 function isValidMonth(month?: string) {
   return /^\d{4}-\d{2}$/.test(month ?? "")
+}
+
+function endOfMonth(month: string) {
+  const [year, mon] = month.split("-").map(Number)
+  return new Date(Date.UTC(year, mon, 0)).toISOString().slice(0, 10)
 }
 
 function labelMonth(month: string) {
@@ -466,16 +472,24 @@ export default async function KehadiranPage({
                 subjects={subjects}
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs text-muted-foreground">
-              <CalendarDaysIcon className="size-3.5" />
-              <span className="text-foreground tabular-nums">
-                {labelMonth(reportMonth)}
-              </span>
-              <span className="text-border">|</span>
-              <span className="text-foreground tabular-nums">
-                {reportRows.length}
-              </span>{" "}
-              sesi tercatat
+            <div className="flex flex-col gap-3 px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <CalendarDaysIcon className="size-3.5" />
+                <span className="text-foreground tabular-nums">
+                  {labelMonth(reportMonth)}
+                </span>
+                <span className="text-border">|</span>
+                <span className="text-foreground tabular-nums">
+                  {reportRows.length}
+                </span>{" "}
+                sesi tercatat
+              </div>
+              <KehadiranExportForm
+                from={`${reportMonth}-01`}
+                to={
+                  reportMonth === currentMonth() ? date : endOfMonth(reportMonth)
+                }
+              />
             </div>
           </section>
 

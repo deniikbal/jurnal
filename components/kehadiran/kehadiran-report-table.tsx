@@ -23,7 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { pageRange } from "@/components/data-pagination"
+import { pageRange } from "@/lib/page-range"
 import { cn } from "@/lib/utils"
 
 type ReportRow = {

@@ -1,126 +1,131 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { GraduationCapIcon } from "lucide-react"
 
-import { Card, CardContent } from "@/components/ui/card"
 import { LoginForm } from "./login-form"
 
 export const metadata: Metadata = {
   title: "Masuk",
 }
 
-const ringkasan = [
-  {
-    nilai: "4",
-    label: "modul: siswa, jadwal, presensi, jurnal",
-  },
-  {
-    nilai: "1",
-    label: "tempat untuk semua catatan kelas",
-  },
-  {
-    nilai: "∞",
-    label: "riwayat tersimpan dan siap diekspor",
-  },
-]
+const containerClass = "mx-auto w-full max-w-[1248px] px-5 sm:px-6"
+
+const modul = "01 Data siswa · 02 Jadwal · 03 Presensi · 04 Jurnal"
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-svh flex-col bg-muted/30">
-      <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <GraduationCapIcon className="size-4" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-sm font-semibold text-foreground">
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="border-b border-border bg-background">
+        <div
+          className={`${containerClass} flex h-[68px] items-center justify-between lg:h-[72px]`}
+        >
+          <Link
+            href="/"
+            className="flex min-h-11 items-center gap-2.5 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-7 items-center justify-center rounded-lg bg-primary text-[15px] font-bold text-primary-foreground"
+            >
+              J
+            </span>
+            <span className="leading-tight">
+              <span className="block text-[15px] font-bold text-foreground">
                 Jurnal
               </span>
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-[11px] leading-3.5 text-muted-foreground">
                 Kesiswaan
               </span>
-            </div>
+            </span>
           </Link>
-          <nav aria-label="Navigasi utama">
-            <Link
-              href="/"
-              className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              Beranda
-            </Link>
-          </nav>
+
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center rounded-sm px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+          >
+            Beranda
+          </Link>
         </div>
       </header>
 
-      <main className="flex-1">
-        <div className="mx-auto grid w-full max-w-6xl items-center px-6 py-12 sm:py-16 lg:grid-cols-2 lg:gap-16">
-          <section className="hidden flex-col gap-6 lg:flex">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-primary" />
-              Untuk guru dan administrator sekolah
-            </div>
-
-            <div className="space-y-4">
-              <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance text-foreground">
-                Catat jurnal kelas,
-                <br />
-                tanpa ribet.
-              </h1>
-              <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-                Satu tempat untuk mengelola data siswa, jadwal mengajar,
-                presensi harian, dan jurnal pembelajaran. Masuk dengan akun yang
-                diberikan sekolah.
+      <main className="flex flex-1 items-center">
+        <div
+          className={`${containerClass} grid gap-y-6 py-8 pb-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-x-12 lg:py-16 xl:gap-x-[200px]`}
+        >
+          <section aria-labelledby="login-brand">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-[1px] bg-primary"
+              />
+              <p className="font-mono text-[10px] leading-3.5 tracking-[0.12em] text-muted-foreground">
+                AKSES AKUN SEKOLAH
               </p>
             </div>
 
-            <dl className="grid gap-3 sm:grid-cols-3">
-              {ringkasan.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-xl bg-card p-4 ring-1 ring-foreground/10"
-                >
-                  <dt className="font-mono text-2xl font-semibold text-foreground tabular-nums">
-                    {item.nilai}
-                  </dt>
-                  <dd className="mt-1 text-xs leading-snug text-muted-foreground">
-                    {item.label}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <h1
+              id="login-brand"
+              className="mt-3 text-[32px] leading-[1.24] font-bold tracking-[-0.03em] text-foreground sm:text-[40px] sm:leading-[1.2] lg:mt-6 lg:text-[56px] lg:leading-none"
+            >
+              Catat jurnal kelas,
+              <br />
+              <span className="relative isolate inline-block">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-[-4px] inset-y-[4px] -z-10 rounded-[2px] bg-brand-soft lg:inset-x-[-6px] lg:inset-y-[6px]"
+                />
+                tanpa ribet.
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-[520px] text-sm leading-[1.65] text-muted-foreground lg:mt-6 lg:text-[15px] lg:leading-[26px]">
+              Data siswa, jadwal, presensi, dan jurnal dalam satu alur.
+            </p>
+
+            <div className="mt-10 hidden border-t border-border pt-5 lg:block">
+              <p className="font-mono text-[10px] leading-3.5 text-muted-foreground">
+                {modul}
+              </p>
+            </div>
           </section>
 
-          <section className="flex justify-center lg:justify-end">
-            <div className="w-full max-w-sm">
-              <div className="mb-6 space-y-1.5">
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                  Masuk ke akun Anda
-                </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Gunakan akun yang diberikan administrator sekolah.
-                </p>
+          <section aria-labelledby="login-title" className="w-full">
+            <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
+              <p className="font-mono text-[10px] leading-3.5 tracking-[0.12em] text-muted-foreground">
+                MASUK
+              </p>
+              <h2
+                id="login-title"
+                className="mt-2 text-[21px] leading-7 font-bold tracking-[-0.015em] text-foreground lg:text-2xl lg:leading-8"
+              >
+                Masuk ke akun sekolah
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-[19px] text-muted-foreground lg:mt-2 lg:leading-5">
+                Gunakan akun yang diberikan administrator sekolah.
+              </p>
+
+              <div className="mt-5 lg:mt-8">
+                <LoginForm />
               </div>
 
-              <Card>
-                <CardContent>
-                  <LoginForm />
-                </CardContent>
-              </Card>
-
-              <p className="mt-6 text-center text-xs text-muted-foreground lg:text-left">
-                Lupa password atau belum punya akun? Hubungi administrator
-                sekolah.
-              </p>
+              <div className="mt-5 border-t border-border pt-4 lg:mt-6">
+                <p className="text-xs leading-[17px] text-muted-foreground lg:leading-[18px]">
+                  Lupa password atau belum punya akun? Hubungi administrator
+                  sekolah.
+                </p>
+              </div>
             </div>
           </section>
         </div>
       </main>
 
-      <footer className="border-t border-border px-6 py-6">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row">
+      <footer className="border-t border-border">
+        <div
+          className={`${containerClass} flex flex-col gap-2 py-6 text-[11px] leading-4 text-muted-foreground sm:flex-row sm:items-center sm:justify-between`}
+        >
           <p>Jurnal Kesiswaan &middot; Aplikasi untuk sekolah</p>
-          <p>Dibuat untuk pencatatan kelas yang lebih terstruktur.</p>
+          <p className="sm:text-right">
+            Dibuat untuk pencatatan kelas yang lebih terstruktur.
+          </p>
         </div>
       </footer>
     </div>

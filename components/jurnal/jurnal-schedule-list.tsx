@@ -3,16 +3,7 @@
 import { AttendanceDialog } from "@/components/attendance-dialog"
 import { GradeDialog } from "@/components/grade-dialog"
 import { JournalDialog } from "@/components/journal-dialog"
-import { CalendarOffIcon } from "lucide-react"
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from "@/components/ui/empty"
-import { Card, CardContent } from "@/components/ui/card"
 import { subjectToneClass } from "@/lib/subject-tone"
 import { cn } from "@/lib/utils"
 import type {
@@ -38,7 +29,11 @@ type Props = {
   grades: Grade[]
   gradeWeights: GradeWeight[]
   assessments: Assessment[]
+  /** Jumlah sesi yang sudah terisi jurnal (untuk penghitung di header). */
+  filledCount: number
 }
+
+const rowButtonClass = "h-11 px-3 text-xs sm:h-9 sm:w-auto sm:text-[11px]"
 
 export function JurnalScheduleList({
   date,
@@ -51,6 +46,7 @@ export function JurnalScheduleList({
   grades,
   gradeWeights,
   assessments,
+  filledCount,
 }: Props) {
   const subjectById = new Map(subjects.map((s) => [s.id, s]))
   const classroomById = new Map(classrooms.map((c) => [c.id, c]))
@@ -102,206 +98,188 @@ export function JurnalScheduleList({
 
   if (schedules.length === 0) {
     return (
-      <Card className="surface">
-        <CardContent className="p-0">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CalendarOffIcon />
-              </EmptyMedia>
-              <EmptyTitle>Tidak ada sesi mengajar</EmptyTitle>
-              <EmptyDescription>
-                Pilih hari lain di pemilih tanggal, atau tambahkan jadwal
-                mengajar terlebih dahulu.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </CardContent>
-      </Card>
+      <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+        <p className="text-[13px] font-medium text-foreground">
+          Tidak ada sesi mengajar
+        </p>
+        <p className="mx-auto mt-1 max-w-md text-[12px] text-muted-foreground">
+          Pilih hari lain di pemilih tanggal, atau tambahkan jadwal mengajar
+          terlebih dahulu.
+        </p>
+      </div>
     )
   }
 
   return (
-    <Card className="surface">
-      <CardContent className="p-0">
-        <ul className="divide-y divide-border">
-          {schedules.map((schedule) => {
-            const subject = subjectById.get(schedule.subjectId)
-            const classroom = classroomById.get(schedule.classroomId)
-            const journal = journalBySchedule.get(schedule.id)
-            const scheduleAttendances =
-              attendanceBySchedule.get(schedule.id) ?? []
-            const scheduleWeights =
-              weightsBySubject.get(schedule.subjectId) ?? []
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <h2 className="text-sm font-semibold text-foreground">Sesi hari ini</h2>
+        <span className="font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
+          {filledCount} dari {schedules.length} terisi
+        </span>
+      </div>
+      <div className="h-px bg-border" aria-hidden />
 
-            // Sengaja tanpa useMemo: nilai ini dihitung di dalam map, dan hook
-            // tidak boleh dipanggil di dalam loop (jumlah sesi berubah saat
-            // tanggal diganti, yang membuat urutan hook ikut berubah).
-            const subjectClassrooms = classrooms.filter((c) =>
-              schedules.some(
-                (s) =>
-                  s.subjectId === schedule.subjectId && s.classroomId === c.id
-              )
-            )
-            const studentCountsByClassroom: Record<string, number> = {}
-            for (const c of subjectClassrooms) {
-              studentCountsByClassroom[c.id] = (
-                studentsByClassroom.get(c.id) ?? []
-              ).length
-            }
-            const isFilled = !!journal
+      <ul className="divide-y divide-border">
+        {schedules.map((schedule) => {
+          const subject = subjectById.get(schedule.subjectId)
+          const classroom = classroomById.get(schedule.classroomId)
+          const journal = journalBySchedule.get(schedule.id)
+          const scheduleAttendances = attendanceBySchedule.get(schedule.id) ?? []
+          const scheduleWeights = weightsBySubject.get(schedule.subjectId) ?? []
 
-            const classStudents = (
-              studentsByClassroom.get(schedule.classroomId) ?? []
+          // Sengaja tanpa useMemo: nilai ini dihitung di dalam map, dan hook
+          // tidak boleh dipanggil di dalam loop (jumlah sesi berubah saat
+          // tanggal diganti, yang membuat urutan hook ikut berubah).
+          const subjectClassrooms = classrooms.filter((c) =>
+            schedules.some(
+              (s) =>
+                s.subjectId === schedule.subjectId && s.classroomId === c.id
             )
-              .slice()
-              .sort((a, b) => collator.compare(a.name, b.name))
-            const attendanceStatuses = Object.fromEntries(
-              scheduleAttendances.map((a) => [a.siswaId, a.status])
-            )
-            const scheduleAssessments = (
-              assessmentsByKey.get(
-                `${schedule.classroomId}:${schedule.subjectId}`
-              ) ?? []
-            )
-              .slice()
-              .sort(
-                (a, b) =>
-                  (a.date ?? "").localeCompare(b.date ?? "") ||
-                  collator.compare(a.title, b.title)
-              )
-            const scheduleScoresByAssessment = Object.fromEntries(
-              scheduleAssessments.map((a) => [
-                a.id,
-                scoresByAssessment.get(a.id) ?? {},
-              ])
-            )
-            const allSubjectAssessments = assessments.filter(
-              (a) => a.subjectId === schedule.subjectId
-            )
+          )
+          const studentCountsByClassroom: Record<string, number> = {}
+          for (const c of subjectClassrooms) {
+            studentCountsByClassroom[c.id] = (
+              studentsByClassroom.get(c.id) ?? []
+            ).length
+          }
+          const isFilled = !!journal
 
-            return (
-              <li
-                key={schedule.id}
-                className={cn(
-                  "subject-edge subject-wash group grid gap-3 py-3.5 pr-4 pl-4 transition-colors sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-4 sm:pl-3.5",
-                  subjectToneClass(schedule.subjectId)
-                )}
-              >
-                {/* Jam */}
-                <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-0 sm:border-r sm:border-border sm:pr-3 sm:pl-1">
-                  <span className="text-sm leading-tight font-semibold text-foreground tabular-nums">
+          const classStudents = (
+            studentsByClassroom.get(schedule.classroomId) ?? []
+          )
+            .slice()
+            .sort((a, b) => collator.compare(a.name, b.name))
+          const attendanceStatuses = Object.fromEntries(
+            scheduleAttendances.map((a) => [a.siswaId, a.status])
+          )
+          const hadirCount = scheduleAttendances.filter(
+            (a) => a.status === "hadir"
+          ).length
+          const scheduleAssessments = (
+            assessmentsByKey.get(
+              `${schedule.classroomId}:${schedule.subjectId}`
+            ) ?? []
+          )
+            .slice()
+            .sort((a, b) =>
+              (a.date ?? "").localeCompare(b.date ?? "") ||
+              collator.compare(a.title, b.title)
+            )
+          const scheduleScoresByAssessment = Object.fromEntries(
+            scheduleAssessments.map((a) => [
+              a.id,
+              scoresByAssessment.get(a.id) ?? {},
+            ])
+          )
+          const allSubjectAssessments = assessments.filter(
+            (a) => a.subjectId === schedule.subjectId
+          )
+
+          return (
+            <li
+              key={schedule.id}
+              className="flex flex-col gap-1.5 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[auto_54px_minmax(0,210px)_minmax(0,160px)_auto] lg:items-center lg:gap-4"
+            >
+              {/* Waktu + jam */}
+              <div className="flex items-center justify-between gap-3 lg:contents">
+                <span className="flex flex-col lg:w-[96px]">
+                  <span className="font-mono text-[12px] leading-4.5 tabular-nums text-foreground">
                     {schedule.startTime}
                   </span>
-                  <span className="text-[11px] text-muted-foreground tabular-nums sm:mt-0.5">
-                    {schedule.endTime}
+                  <span className="font-mono text-[10px] leading-3.5 text-muted-foreground">
+                    s.d. {schedule.endTime}
                   </span>
-                  <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:mt-1.5 sm:ml-0">
-                    Jam {schedule.jamKe}
+                </span>
+                <span className="inline-flex h-5 items-center rounded-full bg-secondary px-2.5 font-mono text-[9px] text-secondary-foreground">
+                  JAM {String(schedule.jamKe).padStart(2, "0")}
+                </span>
+              </div>
+
+              {/* Mapel + meta kelas */}
+              <span className="flex min-w-0 items-start gap-2 lg:items-center lg:w-[210px]">
+                <span
+                  className={cn(
+                    "subject-dot mt-1 size-2 shrink-0 rounded-full lg:mt-0",
+                    subjectToneClass(schedule.subjectId)
+                  )}
+                  aria-hidden
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] leading-[18px] font-medium text-foreground">
+                    {subject?.name ?? "Mapel tidak ditemukan"}
                   </span>
-                </div>
+                  <span className="block truncate font-mono text-[10px] leading-[14px] text-muted-foreground">
+                    {classroom?.name ?? "?"}
+                    {scheduleAttendances.length > 0
+                      ? ` · ${hadirCount}/${classStudents.length} hadir`
+                      : ""}
+                  </span>
+                </span>
+              </span>
 
-                {/* Info */}
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span
-                      className="subject-dot size-2 shrink-0 rounded-full"
-                      aria-hidden
-                    />
-                    <h3 className="truncate text-sm font-semibold text-foreground">
-                      {subject?.name ?? "Mapel tidak ditemukan"}
-                    </h3>
-                    {subject?.kode ? (
-                      <span className="subject-chip rounded px-1.5 py-0.5 font-mono text-[10px] font-medium">
-                        {subject.kode}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                    <span>{classroom?.name ?? "Kelas tidak ditemukan"}</span>
-                    <span className="text-border">·</span>
-                    <span className="tabular-nums">
-                      {classStudents.length} siswa
-                    </span>
-                    {scheduleAttendances.length > 0 ? (
-                      <>
-                        <span className="text-border">·</span>
-                        <span className="tabular-nums">
-                          {
-                            scheduleAttendances.filter(
-                              (a) => a.status === "hadir"
-                            ).length
-                          }{" "}
-                          hadir
-                        </span>
-                      </>
-                    ) : null}
-                    <span className="text-border">·</span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1",
-                        isFilled ? "text-brand-ink" : "text-muted-foreground"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "size-1.5 rounded-full",
-                          isFilled ? "bg-brand" : "bg-muted-foreground/40"
-                        )}
-                        aria-hidden
-                      />
-                      {isFilled ? "Jurnal terisi" : "Belum diisi"}
-                    </span>
-                  </p>
-                  {journal?.materi ? (
-                    <p className="line-clamp-1 text-xs text-muted-foreground">
-                      <span className="text-foreground/70">Materi:</span>{" "}
-                      {journal.materi}
-                    </p>
-                  ) : null}
-                </div>
+              {/* Materi */}
+              <span
+                className={cn(
+                  "truncate text-[12px] leading-[18px]",
+                  isFilled ? "text-foreground" : "text-muted-foreground"
+                )}
+              >
+                {isFilled ? journal.materi || journal.kegiatan : "Belum diisi"}
+              </span>
 
-                {/* Aksi */}
-                <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                  <JournalDialog
-                    date={date}
-                    schedule={schedule}
-                    subjectName={subject?.name ?? "Mapel tidak ditemukan"}
-                    classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
-                    journal={journal}
-                    historyJournals={journals.filter(
-                      (j) => j.classroomId === schedule.classroomId
-                    )}
-                  />
-                  <AttendanceDialog
-                    date={date}
-                    schedule={schedule}
-                    subjectName={subject?.name ?? "Mapel tidak ditemukan"}
-                    classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
-                    students={classStudents}
-                    statuses={attendanceStatuses}
-                  />
-                  <GradeDialog
-                    schedule={schedule}
-                    subjectName={subject?.name ?? "Mapel tidak ditemukan"}
-                    classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
-                    students={classStudents}
-                    weights={scheduleWeights}
-                    assessments={scheduleAssessments}
-                    scoresByAssessment={scheduleScoresByAssessment}
-                    allClassrooms={subjectClassrooms}
-                    allAssessments={allSubjectAssessments}
-                    studentCountsByClassroom={studentCountsByClassroom}
-                    allScoresByAssessment={Object.fromEntries(
-                      scoresByAssessment
-                    )}
-                  />
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      </CardContent>
-    </Card>
+              {/* Aksi */}
+              <div className="grid grid-cols-2 gap-2 lg:flex lg:justify-end">
+                <JournalDialog
+                  date={date}
+                  schedule={schedule}
+                  subjectName={subject?.name ?? "Mapel tidak ditemukan"}
+                  classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
+                  journal={journal}
+                  historyJournals={journals.filter(
+                    (j) => j.classroomId === schedule.classroomId
+                  )}
+                  triggerLabel={journal ? "Ubah jurnal" : "Isi jurnal"}
+                  triggerVariant={journal ? "outline" : "default"}
+                  triggerClassName={cn(
+                    rowButtonClass,
+                    "col-span-2 sm:col-span-1"
+                  )}
+                />
+                <AttendanceDialog
+                  date={date}
+                  schedule={schedule}
+                  subjectName={subject?.name ?? "Mapel tidak ditemukan"}
+                  classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
+                  students={classStudents}
+                  statuses={attendanceStatuses}
+                  triggerLabel="Presensi"
+                  triggerVariant="outline"
+                  triggerClassName={rowButtonClass}
+                />
+                <GradeDialog
+                  schedule={schedule}
+                  subjectName={subject?.name ?? "Mapel tidak ditemukan"}
+                  classroomName={classroom?.name ?? "Kelas tidak ditemukan"}
+                  students={classStudents}
+                  weights={scheduleWeights}
+                  assessments={scheduleAssessments}
+                  scoresByAssessment={scheduleScoresByAssessment}
+                  allClassrooms={subjectClassrooms}
+                  allAssessments={allSubjectAssessments}
+                  studentCountsByClassroom={studentCountsByClassroom}
+                  allScoresByAssessment={Object.fromEntries(
+                    scoresByAssessment
+                  )}
+                  triggerLabel="Nilai"
+                  triggerVariant="outline"
+                  triggerClassName={rowButtonClass}
+                />
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

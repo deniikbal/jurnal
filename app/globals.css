@@ -1,4 +1,12 @@
 @import "tailwindcss";
+
+/* Jangan pindai tooling yang diunduh (aplikasi FigCraft). File
+   binary/test-nya memuat kelas contoh seperti url(image.png) yang akan
+   digenerasi Tailwind dan digagal-resolve Turbopack. */
+@source not "../figcraft";
+@source not "../figcraft-release";
+@source not "../figcraft-windows-x64.zip";
+
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -246,6 +254,13 @@
   /* Header tabel: huruf besar kecil, bukan blok warna. */
   .th-label {
     @apply text-[11px] font-medium tracking-wide text-muted-foreground uppercase;
+  }
+
+  /* Ikon mata bawaan Edge/Chromium di field password: sembunyikan.
+     Toggle reveal versi sendiri ada di form login, biar sesuai desain. */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
   }
 }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useState, type ComponentProps, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { BookOpenIcon } from "lucide-react"
@@ -67,6 +67,12 @@ type JournalDialogProps = {
     catatan: string | null
   }
   historyJournals: HistoryJournal[]
+  /** Ganti label tombol pemicu (default: "Edit Jurnal" / "Isi Jurnal"). */
+  triggerLabel?: ReactNode
+  /** Ganti varian tombol pemicu (default: mengikuti isi jurnal). */
+  triggerVariant?: ComponentProps<typeof Button>["variant"]
+  /** Kelas tambahan untuk tombol pemicu. */
+  triggerClassName?: string
 }
 
 export function JournalDialog({
@@ -76,24 +82,25 @@ export function JournalDialog({
   classroomName,
   journal,
   historyJournals,
+  triggerLabel,
+  triggerVariant,
+  triggerClassName,
 }: JournalDialogProps) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<"input" | "history">("input")
-  const [state, formAction, isPending] = useActionState(
-    saveJournal,
+  const [, formAction, isPending] = useActionState(
+    async (previous: JournalActionState, formData: FormData): Promise<JournalActionState> => {
+      const result = await saveJournal(previous, formData)
+      if (result.success) {
+        toast.success(result.message)
+        setOpen(false)
+      } else {
+        toast.error(result.message)
+      }
+      return result
+    },
     initialState
   )
-
-  useEffect(() => {
-    if (!state.message) return
-
-    if (state.success) {
-      toast.success(state.message)
-      setOpen(false)
-    } else {
-      toast.error(state.message)
-    }
-  }, [state])
 
   const sortedHistory = [...historyJournals].sort(
     (a, b) =>
@@ -111,8 +118,12 @@ export function JournalDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant={journal ? "outline" : "default"}>
-          {journal ? "Edit Jurnal" : "Isi Jurnal"}
+        <Button
+          type="button"
+          variant={triggerVariant ?? (journal ? "outline" : "default")}
+          className={triggerClassName}
+        >
+          {triggerLabel ?? (journal ? "Edit Jurnal" : "Isi Jurnal")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] gap-0 overflow-y-auto sm:max-w-4xl">

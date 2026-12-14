@@ -28,7 +28,8 @@ export const metadata: Metadata = {
     default: "Jurnal",
     template: "%s | Jurnal",
   },
-  description: "Aplikasi jurnal kesiswaan dengan login Google.",
+  description:
+    "Aplikasi jurnal kesiswaan untuk guru dan administrator sekolah.",
 }
 
 export default function RootLayout({

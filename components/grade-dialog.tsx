@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useMemo, useState } from "react"
+import { useActionState, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react"
 import {
   AlertTriangleIcon,
   ClipboardListIcon,
@@ -99,6 +99,12 @@ type GradeDialogProps = {
   allAssessments?: AssessmentItem[]
   studentCountsByClassroom?: Record<string, number>
   allScoresByAssessment?: Record<string, Record<string, number>>
+  /** Ganti label tombol pemicu (default: "Penilaian" + jumlah penilaian). */
+  triggerLabel?: ReactNode
+  /** Ganti varian tombol pemicu (default: mengikuti ada/tidaknya penilaian). */
+  triggerVariant?: ComponentProps<typeof Button>["variant"]
+  /** Kelas tambahan untuk tombol pemicu. */
+  triggerClassName?: string
 }
 
 type ViewMode =
@@ -118,6 +124,9 @@ export function GradeDialog({
   allAssessments,
   studentCountsByClassroom,
   allScoresByAssessment,
+  triggerLabel,
+  triggerVariant,
+  triggerClassName,
 }: GradeDialogProps) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<ViewMode>({ type: "list" })
@@ -137,9 +146,11 @@ export function GradeDialog({
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant={assessments.length ? "outline" : "secondary"}
+          variant={triggerVariant ?? (assessments.length ? "outline" : "secondary")}
+          className={triggerClassName}
         >
-          Penilaian{assessments.length ? ` (${assessments.length})` : ""}
+          {triggerLabel ??
+            `Penilaian${assessments.length ? ` (${assessments.length})` : ""}`}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">

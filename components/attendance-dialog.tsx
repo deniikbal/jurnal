@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useState, type ComponentProps, type ReactNode } from "react"
 import { SearchIcon, UserCheckIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -64,6 +64,12 @@ type AttendanceDialogProps = {
     nis: string | null
   }[]
   statuses: Record<string, AttendanceStatus>
+  /** Ganti label tombol pemicu (default: "Edit Kehadiran" / "Isi Kehadiran"). */
+  triggerLabel?: ReactNode
+  /** Ganti varian tombol pemicu (default: mengikuti isi presensi). */
+  triggerVariant?: ComponentProps<typeof Button>["variant"]
+  /** Kelas tambahan untuk tombol pemicu. */
+  triggerClassName?: string
 }
 
 export function AttendanceDialog({
@@ -73,37 +79,43 @@ export function AttendanceDialog({
   classroomName,
   students,
   statuses,
+  triggerLabel,
+  triggerVariant,
+  triggerClassName,
 }: AttendanceDialogProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedStatuses, setSelectedStatuses] = useState<
     Record<string, AttendanceStatus>
   >({})
-  const [state, formAction, isPending] = useActionState(
-    saveAttendance,
+  const [, formAction, isPending] = useActionState(
+    async (previous: AttendanceActionState, formData: FormData): Promise<AttendanceActionState> => {
+      const result = await saveAttendance(previous, formData)
+      if (result.success) {
+        toast.success(result.message)
+        setOpen(false)
+      } else {
+        toast.error(result.message)
+      }
+      return result
+    },
     initialState
   )
 
-  useEffect(() => {
-    if (!open) return
-    setSearchQuery("")
-    setSelectedStatuses(
-      Object.fromEntries(
-        students.map((student) => [student.id, statuses[student.id] ?? "hadir"])
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+    if (nextOpen) {
+      setSearchQuery("")
+      setSelectedStatuses(
+        Object.fromEntries(
+          students.map((student) => [
+            student.id,
+            statuses[student.id] ?? "hadir",
+          ])
+        )
       )
-    )
-  }, [open, statuses, students])
-
-  useEffect(() => {
-    if (!state.message) return
-
-    if (state.success) {
-      toast.success(state.message)
-      setOpen(false)
-    } else {
-      toast.error(state.message)
     }
-  }, [state])
+  }
 
   const filledCount = Object.keys(statuses).length
 
@@ -140,14 +152,14 @@ export function AttendanceDialog({
   ).length
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant={filledCount ? "outline" : "default"}
-          className="w-full text-xs sm:w-auto sm:text-sm"
+          variant={triggerVariant ?? (filledCount ? "outline" : "default")}
+          className={cn("w-full text-xs sm:w-auto sm:text-sm", triggerClassName)}
         >
-          {filledCount ? "Edit Kehadiran" : "Isi Kehadiran"}
+          {triggerLabel ?? (filledCount ? "Edit Kehadiran" : "Isi Kehadiran")}
         </Button>
       </DialogTrigger>
 

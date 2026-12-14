@@ -39,3 +39,8 @@ next-env.d.ts
 
 # ai tooling scratch
 .workbuddy-ai/
+
+# tooling yang diunduh (FigCraft desktop, bukan bagian dari aplikasi)
+/figcraft
+/figcraft-release
+/figcraft-windows-x64.zip

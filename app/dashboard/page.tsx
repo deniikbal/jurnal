@@ -1,28 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import {
-  ArrowRightIcon,
-  BookOpenTextIcon,
-  CalendarDaysIcon,
-  CheckCircle2Icon,
-  ClipboardCheckIcon,
-  GraduationCapIcon,
-  PenLineIcon,
-  SchoolIcon,
-  UsersIcon,
-} from "lucide-react"
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from "@/components/ui/empty"
 import { Button } from "@/components/ui/button"
-import { PageHeader } from "@/components/page-header"
-import { StatCard } from "@/components/stat-card"
 import {
   getCurrentUser,
   getJournalsForCurrentUser,
@@ -31,6 +10,8 @@ import {
   getSiswaForCurrentUser,
   getSubjectsForCurrentUser,
 } from "@/lib/dal"
+import { subjectToneClass } from "@/lib/subject-tone"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -91,25 +72,21 @@ const quickActions = [
     href: "/dashboard/jurnal",
     title: "Buat jurnal",
     hint: "Catat pembelajaran",
-    icon: PenLineIcon,
   },
   {
     href: "/dashboard/kehadiran",
     title: "Presensi",
     hint: "Isi absensi siswa",
-    icon: ClipboardCheckIcon,
   },
   {
     href: "/dashboard/jadwal",
     title: "Jadwal",
     hint: "Lihat jadwal mengajar",
-    icon: CalendarDaysIcon,
   },
   {
     href: "/dashboard/siswa",
     title: "Data siswa",
     hint: "Kelola daftar siswa",
-    icon: UsersIcon,
   },
 ]
 
@@ -133,11 +110,12 @@ export default async function DashboardPage() {
   const today = new Date()
   const todayKey: DayKey = DAY_KEYS[today.getDay()]
   const nowMinutes = today.getHours() * 60 + today.getMinutes()
-  const tanggal = formatDateLong(today)
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
 
   const siswaAktif = daftarSiswa.filter((item) => item.status === "aktif")
   const siswaPerKelas = daftarKelas
     .map((kelas) => ({
+      id: kelas.id,
       name: kelas.name,
       count: siswaAktif.filter((s) => s.classroomId === kelas.id).length,
     }))
@@ -149,21 +127,30 @@ export default async function DashboardPage() {
     )
   const maxSiswa = Math.max(...siswaPerKelas.map((k) => k.count), 1)
 
-  const jurnalTerbaru = [...daftarJurnal]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 5)
-  const jurnalHariIni = daftarJurnal.filter((j) =>
-    isToday(j.date, today)
-  ).length
-
   const subjectMap = new Map(daftarMapel.map((m) => [m.id, m]))
+  const classroomMap = new Map(daftarKelas.map((k) => [k.id, k]))
+
   const jadwalHariIni = daftarJadwal
     .filter((s) => s.day === todayKey)
     .sort((a, b) => a.jamKe - b.jamKe)
     .map((s) => ({
-      ...s,
+      id: s.id,
+      jamKe: s.jamKe,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      subjectId: s.subjectId,
       subjectName: subjectMap.get(s.subjectId)?.name ?? "Mata pelajaran",
+      classroomName: classroomMap.get(s.classroomId)?.name ?? "Kelas",
     }))
+
+  // Jurnal hari ini menentukan sesi mana yang sudah terisi.
+  const scheduleIdTerisi = new Set(
+    daftarJurnal
+      .filter((j) => j.date === todayIso)
+      .map((j) => j.scheduleId)
+  )
+  const sesiTerisi = jadwalHariIni.filter((s) => scheduleIdTerisi.has(s.id)).length
+
   const sesiAktif = jadwalHariIni.find(
     (s) =>
       nowMinutes >= toMinutes(s.startTime) && nowMinutes <= toMinutes(s.endTime)
@@ -172,258 +159,355 @@ export default async function DashboardPage() {
     (s) => toMinutes(s.startTime) > nowMinutes
   )
 
+  const jurnalTerbaru = [...daftarJurnal]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5)
+  const jurnalHariIni = daftarJurnal.filter((j) => j.date === todayIso).length
+
   const firstName = user?.name?.split(" ")[0] ?? "User"
   const roleLabel = user?.role === "admin" ? "Administrator" : "Guru"
-  const greeting = getGreeting(today)
+
+  const stats = [
+    {
+      label: "Jurnal",
+      value: daftarJurnal.length,
+      sub: jurnalHariIni > 0 ? `${jurnalHariIni} dibuat hari ini` : "Belum ada jurnal hari ini",
+      focal: false,
+    },
+    {
+      label: "Siswa aktif",
+      value: siswaAktif.length,
+      sub: `${daftarKelas.length} kelas`,
+      focal: true,
+    },
+    {
+      label: "Kelas",
+      value: daftarKelas.length,
+      sub: "Rombongan belajar",
+      focal: false,
+    },
+    {
+      label: "Mata pelajaran",
+      value: daftarMapel.length,
+      sub: "Mapel terdaftar",
+      focal: false,
+    },
+  ]
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={`${greeting}, ${firstName}`}
-        description={`${tanggal} · ${roleLabel}`}
-        actions={
-          sesiAktif ? (
-            <Link
-              href="/dashboard/jurnal"
-              className="group inline-flex items-center gap-3 rounded-xl bg-card px-3 py-2 ring-1 ring-foreground/10 transition-colors hover:bg-muted/60"
-            >
-              <span className="relative flex size-2" aria-hidden>
-                <span className="absolute inset-0 animate-ping rounded-full bg-primary/40" />
-                <span className="relative inline-flex size-2 rounded-full bg-primary" />
-              </span>
-              <span className="flex flex-col text-left leading-tight">
-                <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  Sedang mengajar
-                </span>
-                <span className="text-sm font-medium text-foreground">
-                  Jam ke-{sesiAktif.jamKe} · {sesiAktif.subjectName}
-                </span>
-              </span>
-              <ArrowRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          ) : sesiBerikutnya ? (
-            <div className="inline-flex items-center gap-3 rounded-xl bg-card px-3 py-2 ring-1 ring-foreground/10">
-              <GraduationCapIcon className="size-4 text-muted-foreground" />
-              <span className="flex flex-col text-left leading-tight">
-                <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  Sesi berikutnya
-                </span>
-                <span className="text-sm font-medium text-foreground">
-                  Jam ke-{sesiBerikutnya.jamKe} · {sesiBerikutnya.subjectName}
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    · {sesiBerikutnya.startTime}
-                  </span>
-                </span>
-              </span>
-            </div>
-          ) : jadwalHariIni.length === 0 ? (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm text-muted-foreground ring-1 ring-foreground/10">
-              <CalendarDaysIcon className="size-4" />
-              Tidak ada jadwal hari ini
-            </div>
-          ) : null
-        }
-      />
-
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Jurnal"
-          value={daftarJurnal.length}
-          hint={
-            jurnalHariIni > 0
-              ? `${jurnalHariIni} dibuat hari ini`
-              : "Belum ada jurnal hari ini"
-          }
-          icon={BookOpenTextIcon}
-        />
-        <StatCard
-          label="Siswa aktif"
-          value={siswaAktif.length}
-          hint={`${daftarKelas.length} kelas`}
-          icon={UsersIcon}
-          emphasis
-        />
-        <StatCard
-          label="Kelas"
-          value={daftarKelas.length}
-          hint="Rombongan belajar"
-          icon={SchoolIcon}
-        />
-        <StatCard
-          label="Mata pelajaran"
-          value={daftarMapel.length}
-          hint="Mapel terdaftar"
-          icon={BookOpenTextIcon}
-        />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-foreground">Aksi cepat</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {quickActions.map((action) => (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="group flex items-start gap-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10 transition-colors hover:bg-muted/60"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                <action.icon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">
-                  {action.title}
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                  {action.hint}
-                </span>
-              </span>
-            </Link>
-          ))}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 pt-2 pb-4">
+      {/* Header halaman */}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-2 font-mono text-[10px] leading-3.5 tracking-[0.08em] text-muted-foreground uppercase">
+            <span className="size-1.5 rounded-[1px] bg-brand" aria-hidden />
+            Ringkasan hari ini
+          </p>
+          <h1 className="text-lg leading-[26px] font-bold tracking-tight text-foreground sm:text-[22px] sm:leading-7">
+            {getGreeting(today)}, {firstName}
+          </h1>
+          <p className="text-[11px] text-muted-foreground">
+            {formatDateLong(today)} · {roleLabel}
+          </p>
         </div>
-      </section>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <section className="flex flex-col gap-3 lg:col-span-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium text-foreground">
-              Distribusi siswa per kelas
-            </h2>
-            <Link
-              href="/dashboard/kelas"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Kelola kelas
-              <ArrowRightIcon className="size-3" />
-            </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button
+            asChild
+            className="order-2 h-11 w-full rounded-lg text-sm font-semibold sm:order-1 sm:w-auto"
+          >
+            <Link href="/dashboard/jurnal">Isi jurnal</Link>
+          </Button>
+
+          <div className="order-1 w-full rounded-xl border border-border bg-card px-3.5 py-3 sm:order-2 sm:w-[320px]">
+            {sesiAktif ? (
+              <>
+                <p className="flex items-center gap-2 font-mono text-[10px] leading-3.5 tracking-[0.08em] text-muted-foreground uppercase">
+                  <span className="size-2 rounded-full bg-primary" aria-hidden />
+                  Sedang mengajar
+                </p>
+                <p className="mt-1 text-[13px] font-semibold text-foreground">
+                  Jam ke-{sesiAktif.jamKe} · {sesiAktif.subjectName}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  {sesiAktif.startTime} - {sesiAktif.endTime} · Kelas{" "}
+                  {sesiAktif.classroomName}
+                </p>
+              </>
+            ) : sesiBerikutnya ? (
+              <>
+                <p className="flex items-center gap-2 font-mono text-[10px] leading-3.5 tracking-[0.08em] text-muted-foreground uppercase">
+                  <span
+                    className="size-2 rounded-full border border-muted-foreground/70"
+                    aria-hidden
+                  />
+                  Sesi berikutnya
+                </p>
+                <p className="mt-1 text-[13px] font-semibold text-foreground">
+                  Jam ke-{sesiBerikutnya.jamKe} · {sesiBerikutnya.subjectName}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  {sesiBerikutnya.startTime} - {sesiBerikutnya.endTime} · Kelas{" "}
+                  {sesiBerikutnya.classroomName}
+                </p>
+              </>
+            ) : (
+              <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                <span
+                  className="size-2 rounded-full border border-muted-foreground/70"
+                  aria-hidden
+                />
+                Tidak ada jadwal hari ini
+              </p>
+            )}
           </div>
+        </div>
+      </header>
 
-          <div className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
-            {siswaPerKelas.length > 0 ? (
-              <ul className="flex flex-col gap-3">
-                {siswaPerKelas.map((item) => {
-                  const pct = Math.round((item.count / maxSiswa) * 100)
-                  return (
-                    <li
-                      key={item.name}
-                      className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 sm:grid-cols-[6rem_1fr_2rem]"
-                    >
-                      <span className="truncate text-sm text-foreground">
-                        {item.name}
-                      </span>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-primary"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-right text-sm text-muted-foreground tabular-nums">
-                        {item.count}
-                      </span>
-                    </li>
-                  )
-                })}
+      {/* Strip statistik */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+        {stats.map((stat) => (
+          <div key={stat.label} className="bg-card px-4 py-3">
+            <p className="font-mono text-[10px] leading-3.5 tracking-[0.08em] text-muted-foreground uppercase">
+              {stat.label}
+            </p>
+            <p
+              className={cn(
+                "mt-1 font-mono leading-none font-bold tabular-nums text-foreground",
+                stat.focal ? "text-[26px]" : "text-[22px]"
+              )}
+            >
+              {stat.value}
+            </p>
+            <p className="mt-1.5 text-[11px] text-muted-foreground">{stat.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Konten utama */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          {/* Agenda hari ini */}
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+              <h2 className="text-sm font-semibold text-foreground">
+                Agenda hari ini
+              </h2>
+              <Link
+                href="/dashboard/jadwal"
+                className="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Buka jadwal
+              </Link>
+            </div>
+            <div className="h-px bg-border" aria-hidden />
+
+            {jadwalHariIni.length > 0 ? (
+              <>
+                <ul className="divide-y divide-border">
+                  {jadwalHariIni.map((sesi) => {
+                    const terisi = scheduleIdTerisi.has(sesi.id)
+                    return (
+                      <li
+                        key={sesi.id}
+                        className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+                      >
+                        <div className="flex items-center justify-between gap-3 sm:contents">
+                          <span className="font-mono text-[12px] tabular-nums text-foreground sm:w-[104px]">
+                            {sesi.startTime} - {sesi.endTime}
+                          </span>
+                          <span className="inline-flex h-5 items-center rounded-full bg-secondary px-2.5 font-mono text-[9px] text-secondary-foreground">
+                            JAM {String(sesi.jamKe).padStart(2, "0")}
+                          </span>
+                        </div>
+
+                        <span className="flex min-w-0 items-center gap-2 sm:w-[190px]">
+                          <span
+                            className={cn(
+                              "subject-dot size-2 shrink-0 rounded-full",
+                              subjectToneClass(sesi.subjectId)
+                            )}
+                            aria-hidden
+                          />
+                          <span className="truncate text-[13px] font-medium text-foreground">
+                            {sesi.subjectName}
+                          </span>
+                        </span>
+
+                        <div className="flex items-center justify-between gap-3 sm:contents">
+                          <span className="font-mono text-[10px] text-muted-foreground sm:w-[52px]">
+                            {sesi.classroomName}
+                          </span>
+                          <span className="flex items-center gap-2 sm:ml-auto">
+                            <span
+                              className={cn(
+                                "size-1.5 shrink-0 rounded-full",
+                                terisi ? "bg-emerald-500" : "bg-muted-foreground/40"
+                              )}
+                              aria-hidden
+                            />
+                            <span className="text-[11px] text-muted-foreground">
+                              {terisi ? "Terisi" : "Belum diisi"}
+                            </span>
+                          </span>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="h-px bg-border" aria-hidden />
+                <p className="px-4 py-3 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase sm:px-6">
+                  {jadwalHariIni.length} sesi · {sesiTerisi} terisi
+                </p>
+              </>
+            ) : (
+              <div className="px-6 py-10 text-center">
+                <p className="text-[13px] font-medium text-foreground">
+                  Tidak ada sesi hari ini
+                </p>
+                <p className="mx-auto mt-1 max-w-md text-[12px] text-muted-foreground">
+                  Jadwal hari ini belum ada. Atur jadwal mengajar di halaman
+                  Jadwal, atau pilih hari lain lewat halaman Jurnal.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* Jurnal terbaru */}
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+              <h2 className="text-sm font-semibold text-foreground">
+                Jurnal terbaru
+              </h2>
+              {jurnalTerbaru.length > 0 ? (
+                <Link
+                  href="/dashboard/jurnal"
+                  className="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Lihat semua
+                </Link>
+              ) : null}
+            </div>
+            <div className="h-px bg-border" aria-hidden />
+
+            {jurnalTerbaru.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {jurnalTerbaru.map((j) => (
+                  <li
+                    key={j.id}
+                    className="flex flex-col gap-0.5 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+                  >
+                    <span className="font-mono text-[11px] text-muted-foreground sm:w-[56px]">
+                      {isToday(j.date, today) ? "Hari ini" : formatDateShort(j.date)}
+                    </span>
+                    <span className="text-[13px] font-medium text-foreground sm:w-[200px]">
+                      {j.subjectName}
+                    </span>
+                    <span className="truncate text-[12px] text-muted-foreground">
+                      {j.classroomName} · {j.materi}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground sm:ml-auto">
+                      {j.startTime}
+                    </span>
+                  </li>
+                ))}
               </ul>
             ) : (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <SchoolIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>Belum ada data kelas</EmptyTitle>
-                  <EmptyDescription>
-                    Tambahkan kelas untuk mulai mengelola siswa dan jadwal.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/dashboard/kelas">
-                      Tambah kelas
-                      <ArrowRightIcon />
-                    </Link>
-                  </Button>
-                </EmptyContent>
-              </Empty>
+              <div className="px-6 py-10 text-center">
+                <p className="text-[13px] font-medium text-foreground">
+                  Belum ada jurnal
+                </p>
+                <p className="mx-auto mt-1 max-w-md text-[12px] text-muted-foreground">
+                  Catat kegiatan mengajar harian agar mudah ditelusuri.
+                </p>
+                <Button asChild className="mt-4 h-10 rounded-lg">
+                  <Link href="/dashboard/jurnal">Buat jurnal pertama</Link>
+                </Button>
+              </div>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <section className="flex flex-col gap-3 lg:col-span-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium text-foreground">
-              Jurnal terbaru
-            </h2>
-            {jurnalTerbaru.length > 0 ? (
+        {/* Kolom samping */}
+        <div className="flex flex-col gap-4">
+          {/* Aksi cepat */}
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="px-4 py-3.5 sm:px-6">
+              <h2 className="text-sm font-semibold text-foreground">Aksi cepat</h2>
+            </div>
+            <div className="h-px bg-border" aria-hidden />
+            <ul className="divide-y divide-border">
+              {quickActions.map((action) => (
+                <li key={action.href}>
+                  <Link
+                    href={action.href}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/60 sm:px-6"
+                  >
+                    <span className="text-[13px] font-medium text-foreground">
+                      {action.title}
+                    </span>
+                    <span className="truncate text-[11px] text-muted-foreground">
+                      {action.hint}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Siswa per kelas */}
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+              <h2 className="text-sm font-semibold text-foreground">
+                Siswa per kelas
+              </h2>
               <Link
-                href="/dashboard/jurnal"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                href="/dashboard/kelas"
+                className="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
               >
-                Lihat semua
-                <ArrowRightIcon className="size-3" />
+                Kelola
               </Link>
-            ) : null}
-          </div>
+            </div>
+            <div className="h-px bg-border" aria-hidden />
 
-          <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-            {jurnalTerbaru.length > 0 ? (
-              <ol className="divide-y">
-                {jurnalTerbaru.map((j) => {
-                  const todayRow = isToday(j.date, today)
-                  return (
-                    <li
-                      key={j.id}
-                      className="flex items-center gap-3 px-4 py-2.5"
-                    >
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                        {todayRow ? (
-                          <CheckCircle2Icon className="size-3.5" />
-                        ) : (
-                          <span className="text-[10px] font-medium tabular-nums">
-                            {new Date(j.date).getDate()}
-                          </span>
-                        )}
+            {siswaPerKelas.length > 0 ? (
+              <ul className="space-y-3 px-4 py-3.5 sm:px-6">
+                {siswaPerKelas.map((item) => (
+                  <li key={item.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[13px] font-medium text-foreground">
+                        {item.name}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-foreground">
-                          {j.subjectName}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {j.classroomName} · {j.materi}
-                        </p>
-                      </div>
-                      <time
-                        className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                        dateTime={j.date}
-                      >
-                        {todayRow ? "Hari ini" : formatDateShort(j.date)}
-                      </time>
-                    </li>
-                  )
-                })}
-              </ol>
+                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                        {item.count} siswa
+                      </span>
+                    </div>
+                    <span className="block h-1 overflow-hidden rounded-full bg-muted">
+                      <span
+                        className="block h-full rounded-full bg-primary"
+                        style={{
+                          width: `${Math.round((item.count / maxSiswa) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <BookOpenTextIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>Belum ada jurnal</EmptyTitle>
-                  <EmptyDescription>
-                    Catat kegiatan mengajar harian Anda agar mudah ditelusuri.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/dashboard/jurnal">
-                      Buat jurnal pertama
-                      <ArrowRightIcon />
-                    </Link>
-                  </Button>
-                </EmptyContent>
-              </Empty>
+              <div className="px-6 py-8 text-center">
+                <p className="text-[13px] font-medium text-foreground">
+                  Belum ada data kelas
+                </p>
+                <p className="mx-auto mt-1 max-w-xs text-[12px] text-muted-foreground">
+                  Tambahkan kelas untuk mulai mengelola siswa dan jadwal.
+                </p>
+                <Button asChild className="mt-4 h-10 rounded-lg">
+                  <Link href="/dashboard/kelas">Tambah kelas</Link>
+                </Button>
+              </div>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   )
