@@ -1,7 +1,9 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { UserCheckIcon } from "lucide-react"
 
+import { RekapKehadiranClient } from "@/components/kehadiran/rekap-kehadiran-client"
 import { GradeRecap } from "@/components/grade-recap"
 import { JurnalReportSection } from "@/components/jurnal/jurnal-report-section"
 import { JurnalScheduleList } from "@/components/jurnal/jurnal-schedule-list"
@@ -146,7 +148,7 @@ export function JurnalPageClient({
   assessments,
 }: JurnalPageClientProps) {
   const [date, setDate] = useState(today)
-  const [tab, setTab] = useState<"input" | "laporan" | "rekap">("input")
+  const [tab, setTab] = useState<"input" | "laporan" | "rekap" | "rekap-kehadiran">("input")
 
   const selectedDay = getDayName(date)
   const todayDate = useMemo(() => today(), [])
@@ -293,6 +295,13 @@ export function JurnalPageClient({
             className="flex-none rounded-none border-x-0 border-t-0 border-b-2 border-transparent bg-transparent px-0 pt-1 pb-0 text-[13px] leading-none font-normal text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-brand data-[state=active]:text-foreground data-[state=active]:font-medium after:content-none"
           >
             Rekap nilai
+          </TabsTrigger>
+          <TabsTrigger
+            value="rekap-kehadiran"
+            className="gap-1.5 rounded-md px-2.5 text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+          >
+            <UserCheckIcon className="size-3.5" />
+            Rekap Kehadiran
           </TabsTrigger>
         </TabsList>
 
@@ -517,6 +526,14 @@ export function JurnalPageClient({
             assessments={assessments}
             grades={grades}
             gradeWeights={gradeWeights}
+          />
+        </TabsContent>
+
+        <TabsContent value="rekap-kehadiran">
+          <RekapKehadiranClient
+            attendances={attendances}
+            students={students}
+            classrooms={classrooms}
           />
         </TabsContent>
       </Tabs>

@@ -18,10 +18,12 @@ type SiswaFilterProps = {
   filter: string
   kelas: string
   status: string
+  jenisKelamin: string
   classrooms: { id: string; name: string; slug: string }[]
   onSearchChange?: (value: string) => void
   onKelasChange?: (value: string) => void
   onStatusChange?: (value: string) => void
+  onJenisKelaminChange?: (value: string) => void
   onFilterChange?: (value: string) => void
 }
 
@@ -30,10 +32,12 @@ export function SiswaFilter({
   filter,
   kelas,
   status,
+  jenisKelamin,
   classrooms,
   onSearchChange,
   onKelasChange,
   onStatusChange,
+  onJenisKelaminChange,
   onFilterChange,
 }: SiswaFilterProps) {
   const [search, setSearch] = useState(q)
@@ -47,13 +51,18 @@ export function SiswaFilter({
   }, [search])
 
   const isDefault =
-    !search && filter === "natural" && kelas === "all" && status === "all"
+    !search &&
+    filter === "natural" &&
+    kelas === "all" &&
+    status === "all" &&
+    jenisKelamin === "all"
 
   function handleReset() {
     setSearch("")
     onSearchChange?.("")
     onKelasChange?.("all")
     onStatusChange?.("all")
+    onJenisKelaminChange?.("all")
     onFilterChange?.("natural")
   }
 
@@ -102,6 +111,23 @@ export function SiswaFilter({
             <SelectItem value="all">Semua status</SelectItem>
             <SelectItem value="aktif">Aktif</SelectItem>
             <SelectItem value="keluar">Keluar</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={jenisKelamin}
+          onValueChange={(value) => onJenisKelaminChange?.(value)}
+        >
+          <SelectTrigger
+            className="!h-9 w-full text-sm lg:w-[8.5rem]"
+            aria-label="Filter jenis kelamin"
+          >
+            <SelectValue placeholder="Jenis kelamin" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua JK</SelectItem>
+            <SelectItem value="laki-laki">Laki-laki</SelectItem>
+            <SelectItem value="perempuan">Perempuan</SelectItem>
           </SelectContent>
         </Select>
 
